@@ -292,6 +292,8 @@ def list_swaths(filepath: str | Path) -> list[str]:
     filepath = Path(filepath)
     if not filepath.exists():
         raise FileNotFoundError(filepath)
+    if not h5py.is_hdf5(filepath):
+        raise ValueError(f"{filepath!r} is not a valid HDF5 file")
     with h5py.File(filepath, "r") as fh:
         return list(fh[_SWATHS_ROOT].keys())
 
@@ -370,6 +372,9 @@ def read_l2gp(
     else:
         filepath = path
 
+    if not h5py.is_hdf5(filepath):
+        raise ValueError(f"{filepath!r} is not a valid HDF5 file")
+
     meta = _parse_filename_meta(filepath.name)
 
     with h5py.File(filepath, "r") as fh:
@@ -444,7 +449,7 @@ def read_l2gp(
     # ── Build xarray data_vars dict ──────────────────────────────────────────
     data_vars: dict[str, xr.Variable] = {}
 
-    def _make_variable(name: str, arr: np.ndarray, attrs: dict) -> xr.Variable:
+    def _make_variable(_name: str, arr: np.ndarray, attrs: dict) -> xr.Variable:
         dims = _infer_dims(arr, n_times, vert_coords)
         return xr.Variable(dims, arr, attrs=attrs)
 
